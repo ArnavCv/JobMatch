@@ -2,4 +2,5 @@
 venv/
 __pycache__/
 .env
-JobMatch_Architecture.md
+backend/Backend_Architecture.md
+frontend/Frontend_Architecture.md
