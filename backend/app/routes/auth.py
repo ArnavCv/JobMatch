@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.auth.security import hash_password, verify_password
 from app.auth.oauth2 import create_access_token
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserOut, UserLogin
+from app.schemas.token import Token
+from app.schemas.user import UserCreate, UserOut
 
 router = APIRouter()
 
@@ -26,10 +28,10 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
 
     return new_user
 
-@router.post("/login")
-def login(credentials: UserLogin, db: Session = Depends(get_db)):
+@router.post("/login", response_model=Token)
+def login(credentials: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
 
-    user = db.query(User).filter(User.email == credentials.email).first()
+    user = db.query(User).filter(User.email == credentials.username).first()
     
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Invalid Credentials")
@@ -37,6 +39,6 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
     if not verify_password(credentials.password, user.password_hash): 
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid Credentials")
 
-    access_token = create_access_token(data={"user_id":user.id})
+    access_token = create_access_token(data={"sub": str(user.id)})
     
     return {"access_token": access_token, "token_type": "bearer"}
